@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<section>
+  <h2>New Scan</h2>
+  <form id="scan-form">
+    <label>Targets (one per line)</label>
+    <textarea id="urls" rows="6" placeholder="https://example.com"></textarea>
+    <label>Ollama model</label>
+    <input id="model" value="llama3" />
+    <div class="row">
+      <button type="button" id="check-tools">Check/Install Tools</button>
+      <button type="submit">Start Scan</button>
+    </div>
+  </form>
+  <div id="result"></div>
+</section>
+<script>
+  document.getElementById('check-tools').onclick = async () => {
+    const r = await fetch('/api/tools/check-install', {method:'POST'});
+    const j = await r.json();
+    alert('Tools ready: ' + j.ok);
+  };
+  document.getElementById('scan-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const urls = document.getElementById('urls').value.split('\n').map(s=>s.trim()).filter(Boolean);
+    const model = document.getElementById('model').value.trim();
+    const r = await fetch('/api/jobs', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({urls, model})});
+    const j = await r.json();
+    if (j.job_id) {
+      document.getElementById('result').innerHTML = `<p>Job created: <a href="/job/${j.job_id}">${j.job_id}</a></p>`;
+      window.location = `/job/${j.job_id}`;
+    } else {
+      document.getElementById('result').innerText = JSON.stringify(j);
+    }
+  };
+</script>
+{% endblock %}

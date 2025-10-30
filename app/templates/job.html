@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<section>
+  <h2>Job: {{ job_id }}</h2>
+  <p>Live events:</p>
+  <pre id="events" class="events"></pre>
+  <p>
+    <a id="pdf-link" href="#" style="display:none;">Download PDF</a>
+  </p>
+</section>
+<script>
+  const jobId = "{{ job_id }}";
+  const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + `/ws/jobs/${jobId}`);
+  const events = document.getElementById('events');
+  ws.onmessage = (ev) => {
+    try {
+      const msg = JSON.parse(ev.data);
+      events.textContent += `\n` + JSON.stringify(msg);
+      events.scrollTop = events.scrollHeight;
+      if (msg.event === 'completed') {
+        // try enabling PDF link
+        document.getElementById('pdf-link').href = `/api/jobs/${jobId}/download/pdf`;
+        document.getElementById('pdf-link').style.display = 'inline-block';
+      }
+    } catch (e) {
+      events.textContent += `\n` + ev.data;
+    }
+  };
+</script>
+{% endblock %}
